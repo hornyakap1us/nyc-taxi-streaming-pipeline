@@ -1,0 +1,30 @@
+name: nyc_taxi_streaming
+version: "1.0.0"
+config-version: 2
+
+profile: nyc_taxi_streaming
+
+model-paths:     ["models"]
+snapshot-paths:  ["snapshots"]
+test-paths:      ["tests"]
+macro-paths:     ["macros"]
+target-path:     "target"
+clean-targets:   ["target", "dbt_packages"]
+
+models:
+  nyc_taxi_streaming:
+    staging:
+      +schema:       staging
+      +materialized: view
+    intermediate:
+      +schema:       intermediate
+      +materialized: view
+    marts:
+      +schema:       marts
+      +materialized: table
+
+snapshots:
+  nyc_taxi_streaming:
+    +target_schema: snapshots
+    +strategy:      check
+    +check_cols:    all

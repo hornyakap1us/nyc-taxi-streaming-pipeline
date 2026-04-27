@@ -1,0 +1,66 @@
+version: 2
+
+models:
+  - name: fct_trips
+    description: >
+      Core streaming fact table. One row per taxi trip ingested from Kafka.
+      Incrementally updated as new messages arrive. Partitioned by pickup_date.
+
+    columns:
+      - name: trip_key
+        description: "Surrogate key — unique identifier for each trip."
+        tests:
+          - unique
+          - not_null
+
+      - name: pickup_date
+        tests:
+          - not_null
+
+      - name: time_of_day
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['morning_rush', 'midday', 'evening_rush', 'evening', 'overnight']
+
+      - name: day_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['weekday', 'weekend']
+
+      - name: payment_method
+        tests:
+          - accepted_values:
+              values: ['credit_card', 'cash', 'no_charge', 'dispute', 'other']
+
+      - name: total_amount
+        tests:
+          - not_null
+
+      - name: ingestion_latency_class
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['real_time', 'near_real_time', 'batch']
+
+  - name: dim_pickup_zones
+    description: "Current state NYC taxi zone lookup. For historical tracking see snap_pickup_zones."
+    columns:
+      - name: zone_id
+        tests:
+          - unique
+          - not_null
+      - name: zone_name
+        tests:
+          - not_null
+      - name: borough
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island', 'EWR']
+      - name: borough_region
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['core', 'outer', 'unknown']

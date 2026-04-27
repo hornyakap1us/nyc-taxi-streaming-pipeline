@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: raw_streaming
+    database: "{{ env_var('GCP_PROJECT_ID') }}"
+    schema: raw_streaming
+    description: "Raw NYC taxi streaming data written by the Kafka consumer."
+
+    freshness:
+      warn_after:  {count: 1,  period: hour}
+      error_after: {count: 6,  period: hour}
+    loaded_at_field: kafka_ingested_at
+
+    tables:
+      - name: yellow_trips_stream
+        description: "NYC yellow taxi trips ingested from Kafka in real time."
+        columns:
+          - name: pickup_datetime
+            tests:
+              - not_null
+          - name: dropoff_datetime
+            tests:
+              - not_null
+          - name: kafka_ingested_at
+            description: "Timestamp when the record was written by the Kafka consumer."
+            tests:
+              - not_null
