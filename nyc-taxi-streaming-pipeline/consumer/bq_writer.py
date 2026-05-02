@@ -69,16 +69,33 @@ def write_batch(records: list[dict], client: bigquery.Client) -> int:
         return 0
 
     table_ref = get_table_ref(client)
-
-    # Add ingestion timestamp
     ingested_at = datetime.now(timezone.utc).isoformat()
-    for record in records:
-        record["kafka_ingested_at"] = ingested_at
 
-    errors = client.insert_rows_json(table_ref, records)
+    cleaned = []
+    skipped = 0
+    for record in records:
+        r = dict(record)
+        r["kafka_ingested_at"] = ingested_at
+
+        # Filter out records with invalid pickup dates
+        # BigQuery only allows partitions within ~10 years of today
+        pickup = r.get("pickup_datetime", "")
+        if isinstance(pickup, str) and not pickup.startswith("202"):
+            skipped += 1
+            continue
+
+        cleaned.append(r)
+
+    if skipped > 0:
+        print(f"  [bq_writer] Skipped {skipped} records with invalid dates")
+
+    if not cleaned:
+        return 0
+
+    errors = client.insert_rows_json(table_ref, cleaned)
 
     if errors:
         print(f"  [bq_writer] Errors writing batch: {errors[:3]}")
         return 0
 
-    return len(records)
+    return len(cleaned)

@@ -37,15 +37,17 @@ SOURCE_TABLE = "bigquery-public-data.new_york_taxi_trips.tlc_yellow_trips_2022"
 
 def serialize_record(record: dict) -> bytes:
     """Serialize a trip record to JSON bytes for Kafka."""
-    # Convert any non-serializable types
+    from datetime import datetime, date
     serializable = {}
     for key, value in record.items():
-        if hasattr(value, "isoformat"):
+        if isinstance(value, (datetime, date)):
             serializable[key] = value.isoformat()
         elif value is None:
             serializable[key] = None
+        elif isinstance(value, (int, float, bool)):
+            serializable[key] = value
         else:
-            serializable[key] = str(value) if not isinstance(value, (int, float, bool)) else value
+            serializable[key] = str(value)
     return json.dumps(serializable).encode("utf-8")
 
 
@@ -84,6 +86,8 @@ def fetch_trips(month: int, limit: int | None = None) -> list[dict]:
         FROM `{SOURCE_TABLE}`
         WHERE data_file_year = 2022
           AND data_file_month = {month}
+          AND pickup_datetime >= '2022-01-01'
+          AND pickup_datetime <  '2023-01-01'
         ORDER BY pickup_datetime
         {limit_clause}
     """
